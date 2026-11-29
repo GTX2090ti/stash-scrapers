@@ -54,9 +54,9 @@
 
 - id: avwiki
   name: avwiki
-  version: 1.0.0
-  date: 2026-11-29 00:00:00
+  version: 1.0.1
+  date: 2026-11-29 19:20:00
   path: zips/avwiki.zip
-  sha256: 4f88e7b77943c204cb5a1633337f6bdc7ee5050bfa7d79b3ae031da248f8e67d
+  sha256: 9384e1ba49e15c0873595e5b29faa7e3f0c2a4d583cf6d37cc78149cbc0b924c
   metadata:
-    description: av-wiki.net scraper (Japanese actress-name wiki, 7175 B zip). scene by name / URL / fragment / query-fragment — a 品番 is resolved through the direct slug or the site search, accepting MGS / FANZA / SOKMIL code variants and codes mined from the filename; fields come from the work page spec table (品番, 配信開始日, メーカー, レーベル, シリーズ, 女優, 素人名義) plus the full-size poster (CDN query string stripped). performer by name / URL / fragment — reading, aliases (別名義), birthdate, height, measurements and SNS links; no portrait because the site ships a placeholder. Requires lxml; proxy via standard HTTPS_PROXY.
+    description: av-wiki.net scraper (Japanese actress-name wiki, 7896 B zip). scene by name / URL / fragment / query-fragment — a 品番 is resolved through the direct slug or the site search, accepting MGS / FANZA / SOKMIL code variants and codes mined from the filename; fields come from the work page spec table (品番, 配信開始日, メーカー, レーベル, シリーズ, 女優, 素人名義) plus the full-size poster (CDN query string stripped). performer by name / URL / fragment — reading, aliases (別名義), birthdate, height, measurements and SNS links; no portrait because the site ships a placeholder. Requires lxml; proxy via standard HTTPS_PROXY.

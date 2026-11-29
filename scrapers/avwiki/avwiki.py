@@ -295,10 +295,15 @@ def slug_variants(code):
             out.append(value)
 
     raw = squeeze(code).lower()
-    add(raw)
     m = CODE_RE.match(squeeze(code))
     if m:
         letters, num = m.group(2).lower(), m.group(3)
+        digits = num.lstrip("0") or "0"
+        if digits != num:
+            # zero-padded numbers are the store's format, not the slug's
+            add("%s-%s" % (letters, digits))
+    add(raw)
+    if m:
         digits = num.lstrip("0") or "0"
         add("%s-%s" % (letters, digits))
         add("%s%s" % (letters, digits))
@@ -530,7 +535,14 @@ def search_performers(query):
         counts[key] += 1
     wanted = squeeze(query)
     order.sort(key=lambda k: (0 if labels[k] == wanted else 1, -counts[k]))
-    return [{"name": labels[k], "urls": [k]} for k in order[:MAX_CANDIDATES]]
+    out = [{"name": labels[k], "urls": [k]} for k in order[:MAX_CANDIDATES]]
+    # Stash fills the form straight from these candidates, so a bare name would
+    # be all the user gets. Enrich the best hit in place (one extra request).
+    if out:
+        detail = fetch_performer(order[0])
+        if detail:
+            out[0] = detail
+    return out
 
 
 def resolve_performer(payload):
@@ -567,8 +579,58 @@ def find_site_url(payload):
     return None
 
 
+CODE_SCAN = re.compile(r"(?<![A-Za-z0-9])((?:\d{2,4})?[A-Za-z]{2,8})[-_ ]?(\d{2,6})(?![0-9])")
+BRACKETED = re.compile(r"\[[^\]]*\]|\([^)]*\)|【[^】]*】|（[^）]*）")
+
+
+def _scan_codes(text):
+    out = []
+    for m in CODE_SCAN.finditer(text or ""):
+        head, num = m.group(1), m.group(2)
+        if not head or len(num) < 2:
+            continue
+        code = "%s-%s" % (head, num)
+        if code.upper() not in [x.upper() for x in out]:
+            out.append(code)
+    return out
+
+
+def codes_in(text):
+    """Candidate codes inside free text (mostly a filename like 'ipx-123.mkv').
+
+    Bracketed parts are scanned second: they are usually release-group
+    watermarks ('[hhd800.com]'), while a real code sits outside the brackets.
+    """
+    if not text:
+        return []
+    outside = _scan_codes(BRACKETED.sub(" ", text))
+    for code in _scan_codes(text):
+        if code.upper() not in [x.upper() for x in outside]:
+            outside.append(code)
+    return outside
+
+
+def payload_texts(payload):
+    """Filename-ish strings carried by a scene fragment."""
+    texts = []
+    for key in ("path", "filename"):
+        val = payload.get(key)
+        if isinstance(val, str):
+            texts.append(val)
+    files = payload.get("files")
+    if isinstance(files, list):
+        for item in files[:5]:
+            if not isinstance(item, dict):
+                continue
+            for key in ("path", "basename"):
+                val = item.get(key)
+                if isinstance(val, str):
+                    texts.append(val)
+    return texts
+
+
 def resolve_one(payload):
-    """Fragment payload -> work URL. Priority: URL -> code -> title."""
+    """Fragment payload -> work URL. Priority: URL -> code -> filename code -> title."""
     if not isinstance(payload, dict):
         return None
     url = find_site_url(payload)
@@ -576,11 +638,22 @@ def resolve_one(payload):
         return url
     code = squeeze(payload.get("code") or "")
     title = squeeze(payload.get("title") or "")
-    for query in (code, title):
+    queries = [code] if code else []
+    # Scenes usually arrive without a code; the number lives in the filename.
+    for text in payload_texts(payload):
+        for found in codes_in(text):
+            if found not in queries:
+                queries.append(found)
+    if title:
+        for found in codes_in(title):
+            if found not in queries:
+                queries.append(found)
+    if title:
+        queries.append(title)
+    for query in queries:
         if not query:
             continue
-        # A direct slug hit costs one request; anything else goes to search.
-        if query == code:
+        if CODE_RE.match(query):
             for slug in slug_variants(query)[:2]:
                 if fetch_scene_by_slug(slug):
                     return "%s/%s/" % (BASE, slug)
