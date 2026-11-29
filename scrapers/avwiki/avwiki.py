@@ -475,14 +475,38 @@ def parse_performer(doc, url):
             if href.startswith("http") and href not in performer["urls"]:
                 performer["urls"].append(href)
 
+    # Portrait: the archive carries one (X avatar or a DMM still) inside
+    # div.actress-image; newer entries without SNS have no picture at all.
+    for img in doc.xpath("//div[contains(@class,'actress-image')]//img"):
+        src = (img.get("src") or "").strip()
+        if not src or src.startswith("data:"):
+            src = (img.get("data-src") or "").strip()
+        if src.startswith("http") and "no-img" not in src:
+            performer["image"] = src
+            break
+
     count = ""
     cnt = doc.xpath("//div[contains(@class,'archive-description')]//p[contains(@class,'count')]")
     if cnt:
         m = re.search(r"(\d+)", squeeze(cnt[0].text_content()))
         if m:
             count = m.group(1)
+
+    intro = []
+    for p in doc.xpath("//div[contains(@class,'archive-description')]//p"):
+        if "count" in (p.get("class") or ""):
+            continue
+        text = squeeze(p.text_content())
+        if text and len(text) > 10 and text not in intro:
+            intro.append(text)
+
+    details = []
+    if intro:
+        details.append("\n".join(intro))
     if count:
-        performer["details"] = "出演作タイトル数: %s（av-wiki.net 収録分）" % count
+        details.append("出演作タイトル数: %s（av-wiki.net 収録分）" % count)
+    if details:
+        performer["details"] = "\n\n".join(details)
     return performer
 
 
