@@ -23,6 +23,7 @@ Actress pages (/av-actress/<slug>/) are WordPress tag archives: they carry
 the name, the number of works and the page URL, but no portrait.
 Container already has HTTP(S)_PROXY configured; urllib picks it up.
 """
+import base64
 import json
 import os
 import re
@@ -425,6 +426,30 @@ def parse_size(text):
     return height, " ".join(parts)
 
 
+def inline_image(url):
+    """Return a data URI for hosts Stash's own downloader cannot reach.
+
+    Stash fetches ScrapedPerformer.image itself and that client has no proxy:
+    pbs.twimg.com answers EOF, the portrait is dropped, and the log shows
+    "Could not set image using URL". The script does have the proxy, so fetch
+    the bytes here and hand Stash a data URI instead.
+    """
+    if not url or url.startswith("data:"):
+        return url
+    raw = fetch(url, as_text=False)
+    if not raw or len(raw) < 256:
+        return url
+    ext = "jpeg"
+    head = raw[:12]
+    if head.startswith(b"\x89PNG"):
+        ext = "png"
+    elif head[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        ext = "webp"
+    elif head.startswith(b"GIF8"):
+        ext = "gif"
+    return "data:image/%s;base64,%s" % (ext, base64.b64encode(raw).decode("ascii"))
+
+
 def parse_performer(doc, url):
     """Actress page -> ScrapedPerformer.
 
@@ -482,7 +507,7 @@ def parse_performer(doc, url):
         if not src or src.startswith("data:"):
             src = (img.get("data-src") or "").strip()
         if src.startswith("http") and "no-img" not in src:
-            performer["image"] = src
+            performer["image"] = inline_image(src)
             break
 
     count = ""
