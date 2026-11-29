@@ -55,7 +55,7 @@
 - id: avwiki
   name: avwiki
   version: 1.0.3
-  date: 2026-11-29
+  date: 2026-11-29 21:15:00
   path: zips/avwiki.zip
   sha256: 99396d4b9d5949dac5a8407ebeb9add31d35a03c38f7c0e56dc21c2439cd0b2e
   metadata:
