@@ -51,3 +51,12 @@
   sha256: bbf5137a3b3bb203093b3a9e7d07d45fd698ee0e3703ba8f7bee47684f63f46d
   metadata:
     description: missav.live / missav123.com scraper, fragment-capable rewrite of the community MissAV_en / MissAV_jp. scene by URL / fragment / query-fragment / name; performer by URL / name. Bilingual label parsing (en + zh-CN locales), mirror fallback, and normalised scene URLs. Optional proxy via MISSAV_PROXY env. Pure stdlib.
+
+- id: avwiki
+  name: avwiki
+  version: 1.0.0
+  date: 2026-11-29 00:00:00
+  path: zips/avwiki.zip
+  sha256: 4f88e7b77943c204cb5a1633337f6bdc7ee5050bfa7d79b3ae031da248f8e67d
+  metadata:
+    description: av-wiki.net scraper (Japanese "who is this actress" wiki, 7175 B zip). scene by name / URL / fragment / query-fragment: a 品番 is resolved through the direct slug or the site search, accepting MGS / FANZA / SOKMIL code variants and codes mined from the filename; fields come from the work page spec table (品番, 配信開始日, メーカー, レーベル, シリーズ, 女優, 素人名義) plus the full-size poster (CDN query string stripped). performer by name / URL / fragment: reading, aliases (別名義), birthdate, height, measurements and SNS links; no portrait because the site ships a placeholder. Requires lxml; proxy via standard HTTPS_PROXY.

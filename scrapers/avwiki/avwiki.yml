@@ -1,0 +1,47 @@
+name: av-wiki.net
+sceneByURL:
+  - action: script
+    script:
+      - python3
+      - avwiki.py
+      - sceneByURL
+    url:
+      - av-wiki.net/
+sceneByName:
+  action: script
+  script:
+    - python3
+    - avwiki.py
+    - sceneByName
+sceneByFragment:
+  action: script
+  script:
+    - python3
+    - avwiki.py
+    - sceneByFragment
+sceneByQueryFragment:
+  action: script
+  script:
+    - python3
+    - avwiki.py
+    - sceneByQueryFragment
+performerByURL:
+  - action: script
+    script:
+      - python3
+      - avwiki.py
+      - performerByURL
+    url:
+      - av-wiki.net/av-actress/
+performerByName:
+  action: script
+  script:
+    - python3
+    - avwiki.py
+    - performerByName
+performerByFragment:
+  action: script
+  script:
+    - python3
+    - avwiki.py
+    - performerByFragment
