@@ -1,18 +1,18 @@
 - id: avbase
   name: avbase
   version: 1.0.1
-  date: 2026-12-16 09:03:53
+  date: 2026-12-16 19:42:37
   path: zips/avbase.zip
-  sha256: 6c6549d0f8027ca6dfd1901dd87d39a0066722629c01eb47e743339ce4967b74
+  sha256: 67bd6ffd394d77b65ad2927fe09485ace2e1a4b42a2f6b9360b93bf0509b084d
   metadata:
     description: avbase.net aggregator scraper (getchu-priority multi-source). scene/gallery by name/url/fragment, performer by name/url.
 
 - id: GetchuDL
   name: GetchuDL
   version: 1.0.1
-  date: 2026-12-16 09:03:53
+  date: 2026-12-16 19:42:37
   path: zips/GetchuDL.zip
-  sha256: 66f35e9c6a6731758cae8220fb6e69f17e751720aaf80b7e498a394d837d7e74
+  sha256: 32a856ad89157d1bc30d154a31a45616c249f424eb711844b72afe0647f17504
   metadata:
     description: dl.getchu.com scraper with name search. scene+gallery by name/url/fragment. Optional proxy via GetchuDL.proxy file or GETCHU_PROXY env.
 
@@ -46,17 +46,17 @@
 - id: MissAV
   name: MissAV
   version: 1.0.1
-  date: 2026-12-16 09:03:53
+  date: 2026-12-16 19:42:37
   path: zips/MissAV.zip
-  sha256: bbf5137a3b3bb203093b3a9e7d07d45fd698ee0e3703ba8f7bee47684f63f46d
+  sha256: 8ac4f41a01f9f619c083b1548b9529d2fa441d979efd5be35687ad46ac5a3b8f
   metadata:
     description: missav.live / missav123.com scraper, fragment-capable rewrite of the community MissAV_en / MissAV_jp. scene by URL / fragment / query-fragment / name; performer by URL / name. Bilingual label parsing (en + zh-CN locales), mirror fallback, and normalised scene URLs. Optional proxy via MISSAV_PROXY env. Pure stdlib.
 
 - id: avwiki
   name: avwiki
   version: 1.0.4
-  date: 2026-12-16 09:03:53
+  date: 2026-12-16 19:42:37
   path: zips/avwiki.zip
-  sha256: 99396d4b9d5949dac5a8407ebeb9add31d35a03c38f7c0e56dc21c2439cd0b2e
+  sha256: 350c6df27cbedbb8fb0e4570d010ff77e0123e8440e62f751373e9f853d9493e
   metadata:
     description: av-wiki.net scraper (Japanese actress-name wiki, 8443 B zip). scene by name / URL / fragment / query-fragment — a 品番 is resolved through the direct slug or the site search, accepting MGS / FANZA / SOKMIL code variants and codes mined from the filename; fields come from the work page spec table (品番, 配信開始日, メーカー, レーベル, シリーズ, 女優, 素人名義) plus the full-size poster (CDN query string stripped). performer by name / URL / fragment — reading, aliases (別名義), birthdate, height, measurements and SNS links; portrait comes from div.actress-image when the entry carries one (her X avatar or a DMM still); entries without SNS have no picture; the portrait is inlined as a data URI because Stash's own image downloader has no proxy and pbs.twimg.com then answers EOF. The profile block also yields a short bio for details. Requires lxml; proxy via standard HTTPS_PROXY.
