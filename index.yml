@@ -1,7 +1,7 @@
 - id: avbase
   name: avbase
-  version: 1.0.0
-  date: 2026-10-08 00:00:00
+  version: 1.0.1
+  date: 2026-12-16 09:03:53
   path: zips/avbase.zip
   sha256: 6c6549d0f8027ca6dfd1901dd87d39a0066722629c01eb47e743339ce4967b74
   metadata:
@@ -9,8 +9,8 @@
 
 - id: GetchuDL
   name: GetchuDL
-  version: 1.0.0
-  date: 2026-10-08 00:00:00
+  version: 1.0.1
+  date: 2026-12-16 09:03:53
   path: zips/GetchuDL.zip
   sha256: 66f35e9c6a6731758cae8220fb6e69f17e751720aaf80b7e498a394d837d7e74
   metadata:
@@ -45,8 +45,8 @@
 
 - id: MissAV
   name: MissAV
-  version: 1.0.0
-  date: 2026-10-08 22:10:00
+  version: 1.0.1
+  date: 2026-12-16 09:03:53
   path: zips/MissAV.zip
   sha256: bbf5137a3b3bb203093b3a9e7d07d45fd698ee0e3703ba8f7bee47684f63f46d
   metadata:
@@ -54,8 +54,8 @@
 
 - id: avwiki
   name: avwiki
-  version: 1.0.3
-  date: 2026-11-29 21:15:00
+  version: 1.0.4
+  date: 2026-12-16 09:03:53
   path: zips/avwiki.zip
   sha256: 99396d4b9d5949dac5a8407ebeb9add31d35a03c38f7c0e56dc21c2439cd0b2e
   metadata:
