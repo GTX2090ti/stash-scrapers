@@ -80,6 +80,7 @@ Install
 No pip packages are required -- this scraper is stdlib-only by design.
 """
 
+import difflib
 import gzip
 import html
 import http.client
@@ -89,6 +90,7 @@ import re
 import ssl
 import sys
 import time
+import unicodedata
 import urllib.parse
 
 NAME = "GetchuDL"
@@ -584,53 +586,129 @@ def _id_from_payload(payload):
     return ("", "")
 
 
-def search_url_list(keyword):
-    """Build the ordered list of dl.getchu.com search URLs for *keyword*.
+KEYWORD_BACKOFF = 2    # trailing words dropped when the full query blanks out
+TITLE_MATCH_MIN = 0.5  # normalized-title similarity needed to accept a hit
 
-    Only the two variants that were verified to return results are tried; a
-    variant without ``search_category_id=`` never matched anything in testing
-    and just cost an extra round trip.
+
+def _search_keyword(keyword):
+    """A keyword dl.getchu.com can actually decode.
+
+    The site expects EUC-JP. ``quote_plus(..., encoding="euc-jp")`` raises on
+    the first emoji, and the old code then fell through to UTF-8, which the
+    search endpoint does not decode at all: the same keyword returns 40 hits as
+    EUC-JP and 0 as UTF-8 (verified 2026-12-16 on item4072775). Characters
+    outside EUC-JP / JIS X 0213 -- emoji, simplified-Chinese annotations -- are
+    therefore replaced by spaces so the remaining words stay usable.
     """
-    kw = keyword.replace("●", " ").strip()
-    if not kw:
-        return []
-    # dl.getchu.com expects EUC-JP for the keyword. Plain euc-jp first (that is
-    # what a Japanese browser would send); euc_jisx0213 only covers keywords
-    # holding JIS X 0213 characters such as "①" that euc-jp cannot encode.
-    enc_kw = ""
-    for enc in ("euc-jp", "euc_jisx0213", "utf-8"):
-        try:
-            enc_kw = urllib.parse.quote_plus(kw, encoding=enc)
-            break
-        except (UnicodeEncodeError, LookupError):
+    out = []
+    for ch in keyword or "":
+        if ch in "●\r\n\t":
+            out.append(" ")
             continue
-    if not enc_kw:
-        enc_kw = urllib.parse.quote_plus(kw)
-    return [
-        "%s/search/search_list.php?dojin=1&search_category_id="
-        "&search_keyword=%s&action=search&set_category_flag=1" % (DL_BASE, enc_kw),
-        "%s/search/search_list.php?dojin=1&search_keyword=%s&action=search"
-        % (DL_BASE, enc_kw),
-    ]
+        try:
+            ch.encode("euc_jisx0213")
+        except UnicodeEncodeError:
+            out.append(" ")
+        else:
+            out.append(ch)
+    return re.sub(r"\s+", " ", "".join(out)).strip()
+
+
+def _keyword_variants(keyword):
+    """Cleaned keyword first, then progressively shorter trailing-word cuts.
+
+    dl.getchu's search is an AND of the words in ``search_keyword``: one stray
+    trailing word that is not in the title (a user annotation, a translated
+    tag) blanks the whole query. Walking back a couple of words recovers the
+    work, and callers stop at the first page that yields results, so a normal
+    title costs no extra request.
+    """
+    out = []
+    kw = _search_keyword(keyword)
+    while kw:
+        out.append(kw)
+        if len(out) > KEYWORD_BACKOFF or " " not in kw:
+            break
+        kw = kw.rsplit(" ", 1)[0].strip()
+    return out
+
+
+def search_url_list(keyword):
+    """Ordered dl.getchu.com search URLs for *keyword* (and its back-offs).
+
+    Both URL shapes are kept because they historically returned the same
+    results; the caller stops at the first page that matches.
+    """
+    urls = []
+    for kw in _keyword_variants(keyword):
+        # euc-jp first (what a Japanese browser sends); euc_jisx0213 only
+        # covers keywords holding JIS X 0213 characters such as "①".
+        enc_kw = ""
+        for enc in ("euc-jp", "euc_jisx0213", "utf-8"):
+            try:
+                enc_kw = urllib.parse.quote_plus(kw, encoding=enc)
+                break
+            except (UnicodeEncodeError, LookupError):
+                continue
+        if not enc_kw:
+            enc_kw = urllib.parse.quote_plus(kw)
+        urls.append(
+            "%s/search/search_list.php?dojin=1&search_category_id="
+            "&search_keyword=%s&action=search&set_category_flag=1"
+            % (DL_BASE, enc_kw))
+        urls.append(
+            "%s/search/search_list.php?dojin=1&search_keyword=%s&action=search"
+            % (DL_BASE, enc_kw))
+    return urls
+
+
+def _normalize_title(text):
+    """Fold a title for comparison: NFKC, casefold, no punctuation, symbols
+    (emoji included), marks or whitespace."""
+    s = unicodedata.normalize("NFKC", text or "").casefold()
+    return "".join(
+        c for c in s
+        if unicodedata.category(c)[0] not in ("P", "S", "Z", "C", "M"))
+
+
+def _title_score(query, candidate):
+    q = _normalize_title(query)
+    c = _normalize_title(candidate)
+    if not q or not c:
+        return 0.0
+    if q == c:
+        return 1.0
+    if q in c or c in q:
+        return 0.9
+    return difflib.SequenceMatcher(None, q, c).ratio()
 
 
 def search_dl(keyword, fetcher):
-    """Full-text search on dl.getchu.com, returns the first item URL.
+    """Full-text search on dl.getchu.com, returns the best-matching item URL.
 
-    Kept for the fragment fast-path (resolve_fragment). Returns "" when the
-    keyword matches nothing.
+    The result cards are parsed with ``parse_search`` and scored against the
+    requested title instead of taking the first item link: a prefix query such
+    as "10日間限定1000円OFF" lists a *different* work (item4072857) before the
+    one asked for. Returns "" when no card is close enough.
     """
+    best_url, best_score = "", 0.0
     for url in search_url_list(keyword):
         try:
             page = fetch_text(fetcher, url)
         except Exception as e:  # noqa: BLE001 - scraper must never raise
             dbg("search failed: %s" % e)
             continue
-        hits = RE_ITEM_LINK.findall(page)
-        if hits:
-            dbg("search hit: %s" % hits[0])
-            return DL_BASE + hits[0]
-        dbg("search returned no item link (%s)" % url)
+        for info in parse_search(page):
+            score = _title_score(keyword, info.get("title"))
+            if score > best_score:
+                best_url, best_score = info["url"], score
+        if best_score >= TITLE_MATCH_MIN:
+            break
+        dbg("no usable link yet (best %.2f) for %s" % (best_score, url))
+    if best_score >= TITLE_MATCH_MIN:
+        dbg("search hit %.2f: %s" % (best_score, best_url))
+        return best_url
+    dbg("search found no title close enough (best %.2f)" % best_score)
     return ""
 
 
