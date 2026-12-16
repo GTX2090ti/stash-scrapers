@@ -5,7 +5,7 @@ avbase.net scraper for Stash (script scraper, self-contained: requests + lxml).
 
 Modes (argv[1]):
   sceneByURL            stdin: {"url": "..."}          -> single ScrapedScene
-  sceneByName           stdin: {"name": "..."}         -> list of results
+  sceneByName           stdin: {"q": "..."}            -> list of results
   sceneByFragment       stdin: full scene fragment     -> single ScrapedScene
   sceneByQueryFragment  stdin: {"url" | "title" | ...} -> single ScrapedScene
   performerByURL        stdin: {"url": ".../talents/<name>"} -> ScrapedPerformer
@@ -130,8 +130,14 @@ def codes_equal(a, b):
 
 
 def clean_title_for_search(text):
-    """Filename/title -> usable search keywords."""
-    s = os.path.splitext(os.path.basename(text or ""))[0]
+    """Filename/title -> usable search keywords.
+
+    Only a *media* extension is dropped: ``splitext`` used to eat anything
+    after the last dot, so a title ending in "VOL.4" became "… VOL" and the
+    keyword search lost its last token. A real filename is unaffected because
+    .mp4 / .mkv / … are still removed.
+    """
+    s = strip_media_ext(os.path.basename(text or ""))
     s = RE_QUALITY.sub(" ", s)
     s = re.sub(r"[_\-.]+", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
@@ -726,7 +732,9 @@ def main():
         if op == "sceneByURL":
             result = scene_by_url(payload.get("url"))
         elif op == "sceneByName":
-            result = scene_by_name(payload.get("name"))
+            # Stash sends the query under "q"; keep the old "name" working for
+            # manual invocations.
+            result = scene_by_name(payload.get("q") or payload.get("name"))
         elif op in ("sceneByFragment", "sceneByQueryFragment"):
             result = scene_by_fragment(payload)
         elif op == "performerByURL":

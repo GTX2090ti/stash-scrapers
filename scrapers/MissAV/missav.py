@@ -7,7 +7,7 @@ Modes (argv[1]); the payload arrives as JSON on stdin:
   sceneByURL            {"url": "..."}                  -> ScrapedScene
   sceneByQueryFragment  {"url" | "title" | "code" | ...} -> ScrapedScene
   sceneByFragment       full scene fragment             -> ScrapedScene
-  sceneByName           {"query" | "name" | "title"}    -> list of candidates
+  sceneByName           {"q" | "query" | "name" | "title"} -> list of candidates
   performerByURL        {"url": ".../actresses/<Name>"} -> ScrapedPerformer
   performerByName       {"query" | "name"}              -> list of candidates
 
@@ -875,7 +875,9 @@ def main():
             # missav 没有图集，yml 未声明 gallery 入口；显式返回空而非报错
             result = {}
         elif mode in ("sceneByName", "sceneByQueryName"):
-            query = payload.get("query") or payload.get("title") or payload.get("name") or ""
+            # Stash sends the query under "q"; the other keys stay accepted.
+            query = (payload.get("q") or payload.get("query")
+                     or payload.get("title") or payload.get("name") or "")
             if not query and isinstance(payload.get("url"), str):
                 query = payload["url"]
             result = do_name(query)

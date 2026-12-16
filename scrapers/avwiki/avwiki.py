@@ -4,7 +4,7 @@
 
 Modes (JSON payload on stdin), matching the stashapp script contract:
   sceneByURL           {"url": "..."}            -> single ScrapedScene
-  sceneByName          {"name": "..."}           -> list of candidates
+  sceneByName          {"q": "..."}              -> list of candidates
   sceneByFragment      full scene fragment       -> single ScrapedScene
   sceneByQueryFragment query fragment            -> single ScrapedScene
   performerByURL       {"url": "..."}            -> single ScrapedPerformer
@@ -765,7 +765,10 @@ def main():
             url = find_site_url(payload)
             emit(fetch_scene(url) if url else {})
         elif mode == "sceneByName":
-            name = squeeze(payload.get("name") or payload.get("title") or "") \
+            # Stash sends the query under "q"; "name" / "title" stay accepted
+            # for manual runs and older Stash builds.
+            name = squeeze(payload.get("q") or payload.get("name")
+                           or payload.get("title") or "") \
                 if isinstance(payload, dict) else ""
             emit(search_cards(name))
         elif mode in ("sceneByFragment", "sceneByQueryFragment"):
