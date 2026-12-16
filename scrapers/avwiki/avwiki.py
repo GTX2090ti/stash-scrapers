@@ -29,6 +29,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -361,13 +362,38 @@ def parse_cards(html_text):
     return out
 
 
+def search_keyword(text):
+    """Keyword the WordPress search can actually match.
+
+    The site indexes words, not symbols: ``?s=<title> 🌺`` returns zero cards
+    even though the bare title is a one-hit (verified 2026-12-16 on
+    /aczd-244/, /aiav-048/ and /200gana-3489/). Emoji, punctuation and control
+    characters are replaced by spaces so the remaining words stay searchable.
+    """
+    out = []
+    for ch in text or "":
+        if unicodedata.category(ch)[0] in ("P", "S", "Z", "C", "M"):
+            out.append(" ")
+        else:
+            out.append(ch)
+    return " ".join("".join(out).split())
+
+
 def search_cards(query):
     if not query:
         return []
-    html_text = fetch("%s/?s=%s" % (BASE, urllib.parse.quote(query)))
-    if not html_text:
-        return []
-    return parse_cards(html_text)
+    tried = set()
+    for q in (query, search_keyword(query)):
+        if not q or q in tried:
+            continue
+        tried.add(q)
+        html_text = fetch("%s/?s=%s" % (BASE, urllib.parse.quote(q)))
+        if not html_text:
+            continue
+        cards = parse_cards(html_text)
+        if cards:
+            return cards
+    return []
 
 
 def search_first_url(query):
